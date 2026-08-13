@@ -22,11 +22,13 @@
     "requires_user_confirmation"
   ],
   "properties": {
+    "review_id": {"type": "string", "minLength": 1},
     "project_id": {"type": "string", "minLength": 1, "maxLength": 256, "pattern": "\\S"},
     "clip_id": {"type": "string", "minLength": 1, "maxLength": 256, "pattern": "\\S"},
     "take_id": {"type": "string", "minLength": 1, "maxLength": 256, "pattern": "\\S"},
     "source_status": {"enum": ["generated", "reviewed", "accepted", "accepted_with_deviation", "repair", "rejected"]},
     "verdict": {"enum": ["accept", "accept_with_deviation", "repair", "reject"]},
+    "reason": {"type": "string"},
     "observed_start_state": {"type": "object"},
     "observed_end_state": {"type": "object"},
     "completed_beats": {"type": "array", "items": {"type": "string"}},
@@ -36,7 +38,9 @@
     "accepted_deviations": {"type": "array", "items": {"type": "string"}},
     "observation_confidence": {"enum": ["low", "medium", "high"]},
     "uncertainties": {"type": "array", "items": {"type": "string"}},
-    "requires_user_confirmation": {"type": "boolean"}
+    "requires_user_confirmation": {"type": "boolean"},
+    "created_at": {"type": "string"},
+    "supersedes_take_id": {"type": ["string", "null"]}
   },
   "allOf": [
     {

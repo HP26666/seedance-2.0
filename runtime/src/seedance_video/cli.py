@@ -15,6 +15,16 @@ from .errors import VideoRuntimeError
 from .manifest import manifest_from_project_state
 from .models import VideoProject
 from .utils import atomic_write_json
+from .workspace import (
+    apply_migration,
+    create_project,
+    default_ai_video_root,
+    import_asset,
+    migration_preview,
+    recover_legacy_records,
+    rebuild_asset_index,
+    rollback_migration,
+)
 
 
 app = typer.Typer(help="Auditable five-provider video runtime", no_args_is_help=True)
@@ -22,10 +32,14 @@ auth_app = typer.Typer(help="Store provider credentials in the OS credential man
 pricing_app = typer.Typer(help="Inspect and override versioned prices")
 codex_app = typer.Typer(help="Register the local MCP server with Codex")
 project_app = typer.Typer(help="Create and inspect project manifests")
+review_app = typer.Typer(help="Review generated takes and maintain one current selection per clip")
+package_app = typer.Typer(help="Build and verify accepted-take material packages")
 app.add_typer(auth_app, name="auth")
 app.add_typer(pricing_app, name="pricing")
 app.add_typer(codex_app, name="codex")
 app.add_typer(project_app, name="project")
+app.add_typer(review_app, name="review")
+app.add_typer(package_app, name="package")
 
 
 def _print(value: Any) -> None:
@@ -92,6 +106,48 @@ def finalize(manifest: Path) -> None:
     _print(_engine().finalize(manifest))
 
 
+@review_app.command("record")
+def review_record(
+    project_id: str,
+    take_id: str,
+    verdict: str,
+    reason: str = "",
+    observed_start_json: str = "{}",
+    observed_end_json: str = "{}",
+    accepted_deviation: Annotated[list[str] | None, typer.Option("--accepted-deviation")] = None,
+) -> None:
+    _print(
+        _engine().review_take(
+            project_id,
+            take_id,
+            verdict,
+            reason,
+            json.loads(observed_start_json),
+            json.loads(observed_end_json),
+            accepted_deviation,
+        )
+    )
+
+
+@review_app.command("history")
+def review_history(project_id: str, clip_id: str | None = None) -> None:
+    _print(_engine().take_history(project_id, clip_id))
+
+
+@package_app.command("build")
+def package_build(
+    manifest: Path,
+    sync_summary: bool = False,
+    clip: Annotated[list[str] | None, typer.Option("--clip")] = None,
+) -> None:
+    _print(_engine().build_package(manifest, sync_summary, clip))
+
+
+@package_app.command("verify")
+def package_verify(package_root: Path) -> None:
+    _print(_engine().verify_package(package_root))
+
+
 @auth_app.command("set")
 def auth_set(
     provider: str,
@@ -138,6 +194,59 @@ def project_from_state(
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
     _print({"manifest": str(output.resolve()), "shots": len(data["shots"])})
+
+
+@project_app.command("init")
+def project_init(
+    project_kind: str,
+    project_date: str,
+    project_name: str,
+    project_id: str,
+    max_cost_rmb: str = "100",
+    ai_video_root: Path | None = None,
+) -> None:
+    if project_kind not in {"formal", "test"}:
+        raise VideoRuntimeError("project_kind must be formal or test")
+    _print(
+        create_project(
+            ai_video_root or default_ai_video_root(),
+            project_kind,  # type: ignore[arg-type]
+            project_date,
+            project_name,
+            project_id,
+            max_cost_rmb,
+        )
+    )
+
+
+@project_app.command("import-asset")
+def project_import_asset(project_root: Path, source: Path, asset_type: str) -> None:
+    _print(import_asset(project_root.resolve(), source, asset_type))
+
+
+@project_app.command("index")
+def project_index(project_root: Path) -> None:
+    _print(rebuild_asset_index(project_root.resolve()))
+
+
+@project_app.command("migrate-preview")
+def project_migrate_preview(source_root: Path, target_root: Path) -> None:
+    _print(migration_preview(source_root, target_root))
+
+
+@project_app.command("migrate-apply")
+def project_migrate_apply(source_root: Path, target_root: Path) -> None:
+    _print(apply_migration(source_root, target_root))
+
+
+@project_app.command("migrate-rollback")
+def project_migrate_rollback(rollback_path: Path) -> None:
+    _print(rollback_migration(rollback_path))
+
+
+@project_app.command("recover-legacy")
+def project_recover_legacy(manifest: Path) -> None:
+    _print(recover_legacy_records(manifest))
 
 
 @project_app.command("schema")

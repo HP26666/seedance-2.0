@@ -75,7 +75,10 @@ def auth_status() -> dict[str, dict[str, Any]]:
         field_status: dict[str, dict[str, str | bool]] = {}
         for field, (key_name, env_name) in fields.items():
             env = os.getenv(env_name)
-            stored = keyring.get_password(SERVICE, key_name) if not env else None
+            try:
+                stored = keyring.get_password(SERVICE, key_name) if not env else None
+            except keyring.errors.KeyringError:
+                stored = None
             field_status[field] = {
                 "configured": bool(env or stored),
                 "source": "environment" if env else ("credential_manager" if stored else "missing"),

@@ -7,6 +7,16 @@ from mcp.server import MCPServer
 
 from .engine import VideoEngine
 from .manifest import manifest_from_project_state
+from .workspace import (
+    apply_migration,
+    create_project,
+    default_ai_video_root,
+    import_asset,
+    migration_preview,
+    recover_legacy_records,
+    rebuild_asset_index,
+    rollback_migration,
+)
 
 
 mcp = MCPServer(
@@ -72,8 +82,110 @@ def video_cancel_task(project_id: str, task_id: str) -> dict[str, Any]:
 
 @mcp.tool()
 def video_finalize(manifest_path: str) -> dict[str, Any]:
-    """Normalize, cut/crossfade, subtitle when configured, and QC the final MP4."""
+    """Build a material package from the one accepted take for every manifest clip."""
     return engine().finalize(Path(manifest_path))
+
+
+@mcp.tool()
+def video_review_take(
+    project_id: str,
+    take_id: str,
+    verdict: str,
+    reason: str = "",
+    observed_start_state: dict[str, Any] | None = None,
+    observed_end_state: dict[str, Any] | None = None,
+    accepted_deviations: list[str] | None = None,
+) -> dict[str, Any]:
+    """Append a take review and update the clip's single current accepted selection."""
+    return engine().review_take(
+        project_id,
+        take_id,
+        verdict,
+        reason,
+        observed_start_state,
+        observed_end_state,
+        accepted_deviations,
+    )
+
+
+@mcp.tool()
+def video_take_history(project_id: str, clip_id: str | None = None) -> dict[str, Any]:
+    """Return immutable review history and current accepted selections."""
+    return engine().take_history(project_id, clip_id)
+
+
+@mcp.tool()
+def video_build_package(
+    manifest_path: str,
+    sync_summary: bool = False,
+    clip_ids: list[str] | None = None,
+) -> dict[str, Any]:
+    """Build a hash-indexed package from accepted takes and optionally sync the summary copy."""
+    return engine().build_package(Path(manifest_path), sync_summary, clip_ids)
+
+
+@mcp.tool()
+def video_verify_package(package_root: str) -> dict[str, Any]:
+    """Verify every packaged file against package-index.json."""
+    return engine().verify_package(Path(package_root))
+
+
+@mcp.tool()
+def video_project_init(
+    project_kind: str,
+    project_date: str,
+    project_name: str,
+    project_id: str,
+    max_cost_rmb: str = "100",
+    ai_video_root: str | None = None,
+) -> dict[str, Any]:
+    """Create a formal or test project under the existing AI视频 top-level taxonomy."""
+    if project_kind not in {"formal", "test"}:
+        raise ValueError("project_kind must be formal or test")
+    return create_project(
+        Path(ai_video_root) if ai_video_root else default_ai_video_root(),
+        project_kind,  # type: ignore[arg-type]
+        project_date,
+        project_name,
+        project_id,
+        max_cost_rmb,
+    )
+
+
+@mcp.tool()
+def video_import_asset(project_root: str, source_path: str, asset_type: str) -> dict[str, Any]:
+    """Copy one reference or prompt into its project category without overwriting content."""
+    return import_asset(Path(project_root), Path(source_path), asset_type)
+
+
+@mcp.tool()
+def video_rebuild_asset_index(project_root: str) -> dict[str, Any]:
+    """Hash project files and rebuild the local asset index."""
+    return rebuild_asset_index(Path(project_root))
+
+
+@mcp.tool()
+def video_migration_preview(source_root: str, target_root: str) -> dict[str, Any]:
+    """Plan a legacy project migration without moving files."""
+    return migration_preview(Path(source_root), Path(target_root))
+
+
+@mcp.tool()
+def video_migration_apply(source_root: str, target_root: str) -> dict[str, Any]:
+    """Apply a conflict-free previewed migration and write rollback mapping."""
+    return apply_migration(Path(source_root), Path(target_root))
+
+
+@mcp.tool()
+def video_migration_rollback(rollback_path: str) -> dict[str, Any]:
+    """Restore migrated entries in reverse order without overwriting source files."""
+    return rollback_migration(Path(rollback_path))
+
+
+@mcp.tool()
+def video_recover_legacy(project_manifest: str) -> dict[str, Any]:
+    """Import migrated legacy task ledgers and derived videos without inferring acceptance."""
+    return recover_legacy_records(Path(project_manifest))
 
 
 @mcp.tool()

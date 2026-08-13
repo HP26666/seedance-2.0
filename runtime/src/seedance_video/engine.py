@@ -9,13 +9,16 @@ from pathlib import Path
 from typing import Any
 
 from .errors import ManifestError, PricingError, SubmissionUnknownError, VideoRuntimeError
-from .ffmpeg import extract_last_frame, finalize_timeline
+from .auth import auth_status
+from .ffmpeg import extract_last_frame
 from .ledger import ProjectStore
 from .manifest import load_project, resolve_project
 from .models import CostLine, PreparedBatch, ResolvedShot, TaskRecord
 from .pricing import PriceCatalog
 from .providers import ArkProvider, KlingProvider, MiniMaxProvider, ViduProvider, WanxiangProvider
+from .reviews import build_package, record_review, review_history, verify_package
 from .utils import atomic_write_json, now_iso, redact, sha256_file, sha256_value
+from .workspace import default_ai_video_root, ensure_project_structure, project_root_for_manifest
 
 
 TERMINAL = {"succeeded", "failed", "cancelled", "downloaded", "finalized"}
@@ -48,9 +51,9 @@ class VideoEngine:
         pricing_override: Path | None = None,
         providers: dict[str, Any] | None = None,
     ) -> None:
-        self.work_root = (work_root or default_repo_root() / "work").resolve()
+        self.work_root = (work_root or default_ai_video_root()).resolve()
         self.catalog = PriceCatalog(pricing_override or default_override_path())
-        self.providers = providers or {
+        self.providers = providers if providers is not None else {
             "ark": ArkProvider(),
             "minimax": MiniMaxProvider(),
             "wanxiang": WanxiangProvider(),
@@ -62,26 +65,66 @@ class VideoEngine:
         if provider is not None and provider not in self.providers:
             raise ManifestError(f"Unknown provider: {provider}")
         names = [provider] if provider else [name for name in PROVIDER_NAMES if name in self.providers]
-        return {name: self.providers[name].capabilities(model if provider == name else None) for name in names}
+        configured = auth_status()
+        result: dict[str, Any] = {}
+        for name in names:
+            try:
+                details = self.providers[name].capabilities(model if provider == name else None)
+                result[name] = {
+                    "status": "available" if configured.get(name, {}).get("configured") else "unconfigured",
+                    "configured": bool(configured.get(name, {}).get("configured")),
+                    "capabilities": details,
+                }
+            except Exception as exc:
+                result[name] = {
+                    "status": "unavailable",
+                    "configured": bool(configured.get(name, {}).get("configured")),
+                    "error": str(exc),
+                }
+        return result
+
+    def _store_for_manifest(self, project: Any, manifest_path: Path) -> ProjectStore:
+        project_root = project_root_for_manifest(project, manifest_path)
+        if project_root:
+            ensure_project_structure(project_root)
+        delivery_root = None
+        if project.delivery_root:
+            delivery_root = (
+                project.delivery_root
+                if project.delivery_root.is_absolute()
+                else manifest_path.parent / project.delivery_root
+            ).resolve()
+        return ProjectStore(
+            self.work_root,
+            project.project_id,
+            project_root,
+            delivery_root,
+            project.project_date,
+            project.project_name,
+        )
+
+    def _store_for_id(self, project_id: str) -> ProjectStore:
+        return ProjectStore.locate(self.work_root, project_id)
 
     def validate_project(self, manifest_path: Path) -> dict[str, Any]:
         project = load_project(manifest_path)
         shots = resolve_project(project, manifest_path)
-        store = ProjectStore(self.work_root, project.project_id)
+        store = self._store_for_manifest(project, manifest_path)
         snapshots = []
         for shot in shots:
             snapshots.append(_compact_snapshot(self.providers[shot.provider].request_snapshot(shot, store.root)))
         return {
             "valid": True,
             "project_id": project.project_id,
-            "manifest_hash": sha256_value({"project": project.model_dump(mode="json"), "shots": [s.model_dump(mode="json") for s in shots]}),
+            "manifest_hash": sha256_value({"project": project.model_dump(mode="json"), "shots": [s.model_dump(mode="json") for s in shots], "input_hashes": self._input_hashes(shots)}),
+            "input_hashes": self._input_hashes(shots),
             "shot_count": len(shots),
             "request_snapshots": redact(snapshots),
         }
 
     def _prepare_values(
         self, manifest_path: Path, clip_ids: list[str] | None = None
-    ) -> tuple[Any, list[ResolvedShot], list[CostLine], str, Decimal]:
+    ) -> tuple[Any, list[ResolvedShot], list[CostLine], str, Decimal, dict[str, str]]:
         project = load_project(manifest_path)
         shots = resolve_project(project, manifest_path)
         if clip_ids is not None:
@@ -96,13 +139,14 @@ class VideoEngine:
             raise PricingError(
                 f"Estimated cost {total} RMB exceeds project budget {project.budget.max_cost_rmb} RMB"
             )
+        input_hashes = self._input_hashes(shots)
         manifest_hash = sha256_value(
-            {"project": project.model_dump(mode="json"), "shots": [shot.model_dump(mode="json") for shot in shots]}
+            {"project": project.model_dump(mode="json"), "shots": [shot.model_dump(mode="json") for shot in shots], "input_hashes": input_hashes}
         )
-        return project, shots, costs, manifest_hash, total
+        return project, shots, costs, manifest_hash, total, input_hashes
 
     def prepare_batch(self, manifest_path: Path, clip_ids: list[str] | None = None) -> PreparedBatch:
-        project, shots, costs, manifest_hash, total = self._prepare_values(manifest_path, clip_ids)
+        project, shots, costs, manifest_hash, total, input_hashes = self._prepare_values(manifest_path, clip_ids)
         created_at = now_iso()
         approval_payload = {
             "project_id": project.project_id,
@@ -111,6 +155,7 @@ class VideoEngine:
             "clip_ids": [shot.clip_id for shot in shots],
             "budget_rmb": str(project.budget.max_cost_rmb),
             "total_rmb": str(total),
+            "input_hashes": input_hashes,
         }
         approval = PreparedBatch(
             approval_id=sha256_value(approval_payload),
@@ -120,11 +165,12 @@ class VideoEngine:
             budget_rmb=project.budget.max_cost_rmb,
             total_estimated_cost_rmb=total,
             clip_ids=[shot.clip_id for shot in shots],
+            input_hashes=input_hashes,
             shots=shots,
             costs=costs,
             created_at=created_at,
         )
-        store = ProjectStore(self.work_root, project.project_id)
+        store = self._store_for_manifest(project, manifest_path)
         store.write_manifest_snapshot(project.model_dump(mode="json"))
         store.save_approval(approval)
         atomic_write_json(store.root / "cost-report.json", approval.model_dump(mode="json"))
@@ -132,9 +178,9 @@ class VideoEngine:
 
     def submit_batch(self, manifest_path: Path, approval_id: str) -> dict[str, Any]:
         project = load_project(manifest_path)
-        store = ProjectStore(self.work_root, project.project_id)
+        store = self._store_for_manifest(project, manifest_path)
         approval = store.load_approval(approval_id)
-        project, shots, costs, manifest_hash, total = self._prepare_values(
+        project, shots, costs, manifest_hash, total, input_hashes = self._prepare_values(
             manifest_path, approval.clip_ids
         )
         with store.lock():
@@ -145,6 +191,8 @@ class VideoEngine:
                 raise PricingError("Manifest or pricing changed after approval; prepare and confirm a new batch")
             if approval.clip_ids != [shot.clip_id for shot in shots]:
                 raise PricingError("Approved clip set differs from current submission clip set")
+            if approval.input_hashes != input_hashes:
+                raise PricingError("Input assets changed after approval; prepare and confirm a new batch")
             if total > approval.budget_rmb:
                 raise PricingError("Approved estimate exceeds its bound budget")
             approval.consumed_at = now_iso()
@@ -166,6 +214,7 @@ class VideoEngine:
             now = now_iso()
             task = TaskRecord(
                 run_id=run_id,
+                take_id=run_id,
                 project_id=project.project_id,
                 clip_id=shot.clip_id,
                 provider=shot.provider,
@@ -201,17 +250,18 @@ class VideoEngine:
         return {"project_id": project.project_id, "approval_id": approval_id, "tasks": submitted}
 
     def project_status(self, project_id: str) -> dict[str, Any]:
-        store = ProjectStore(self.work_root, project_id)
+        store = self._store_for_id(project_id)
         tasks = store.load_tasks()
         return {
             "project_id": project_id,
             "tasks": [task.model_dump(mode="json") for task in tasks],
             "estimated_cost_rmb": str(sum((task.estimated_cost_rmb for task in tasks), Decimal("0"))),
             "actual_cost_rmb": str(sum((task.actual_cost_rmb or Decimal("0") for task in tasks), Decimal("0"))),
+            "current_selections": store.load_selections(),
         }
 
     def sync_project(self, project_id: str) -> dict[str, Any]:
-        store = ProjectStore(self.work_root, project_id)
+        store = self._store_for_id(project_id)
         known_provider_ids = {task.task_id for task in store.load_tasks() if task.task_id}
         results: list[dict[str, Any]] = []
         for task in store.load_tasks():
@@ -249,7 +299,9 @@ class VideoEngine:
                     task.artifact_path = str(destination)
                     task.artifact_sha256 = sha256_file(destination)
                 else:
-                    destination = store.root / "videos" / f"{task.clip_id}-{task.task_id}.mp4"
+                    take_dir = store.take_dir(task)
+                    take_dir.mkdir(parents=True, exist_ok=True)
+                    destination = take_dir / "video.mp4"
                     try:
                         self._retry_nonpaying(lambda: provider.download(response, destination))
                     except Exception:
@@ -258,7 +310,7 @@ class VideoEngine:
                         self._retry_nonpaying(lambda: provider.download(response, destination))
                     task.artifact_path = str(destination)
                     task.artifact_sha256 = sha256_file(destination)
-                    last_frame = store.root / "last-frames" / f"{task.clip_id}-{task.task_id}.png"
+                    last_frame = take_dir / "last-frame.png"
                     extract_last_frame(destination, last_frame)
                     task.last_frame_path = str(last_frame)
                     task.last_frame_sha256 = sha256_file(last_frame)
@@ -277,7 +329,7 @@ class VideoEngine:
         return self.prepare_batch(manifest_path, clip_ids)
 
     def cancel_task(self, project_id: str, task_id: str) -> dict[str, Any]:
-        store = ProjectStore(self.work_root, project_id)
+        store = self._store_for_id(project_id)
         task = store.task_for_id(task_id)
         if task is None:
             raise VideoRuntimeError(f"Task {task_id} is not recorded in project {project_id}")
@@ -290,32 +342,58 @@ class VideoEngine:
 
     def finalize(self, manifest_path: Path) -> dict[str, Any]:
         project = load_project(manifest_path)
-        store = ProjectStore(self.work_root, project.project_id)
-        clips: dict[str, Path] = {}
-        for task in sorted(store.load_tasks(), key=lambda item: item.updated_at):
-            if task.status in {"downloaded", "finalized"} and task.artifact_path:
-                artifact = Path(task.artifact_path)
-                if artifact.suffix.lower() == ".mp4":
-                    clips[task.clip_id] = artifact
-        subtitle = None
-        if project.subtitle_file:
-            subtitle = project.subtitle_file if project.subtitle_file.is_absolute() else manifest_path.parent / project.subtitle_file
-            subtitle = subtitle.resolve()
-            if not subtitle.exists():
-                raise VideoRuntimeError(f"Subtitle file does not exist: {subtitle}")
-        destination = store.root / "final" / f"{project.project_id}.mp4"
-        result = finalize_timeline(clips, project.timeline, project.output_profile, destination, subtitle)
-        result["sha256"] = sha256_file(destination)
-        result["cost_report_path"] = str(store.root / "cost-report.json")
-        result["estimated_cost_rmb"] = self.project_status(project.project_id)["estimated_cost_rmb"]
-        result["actual_cost_rmb"] = self.project_status(project.project_id)["actual_cost_rmb"]
-        atomic_write_json(store.root / "final" / "final-report.json", result)
-        for task in store.load_tasks():
-            if task.status == "downloaded":
-                task.status = "finalized"
-                task.updated_at = now_iso()
-                store.save_task(task)
-        return result
+        store = self._store_for_manifest(project, manifest_path)
+        return build_package(store, [shot.clip_id for shot in project.shots], sync_summary=True)
+
+    def review_take(
+        self,
+        project_id: str,
+        take_id: str,
+        verdict: str,
+        reason: str = "",
+        observed_start_state: dict[str, Any] | None = None,
+        observed_end_state: dict[str, Any] | None = None,
+        accepted_deviations: list[str] | None = None,
+    ) -> dict[str, Any]:
+        return record_review(
+            self._store_for_id(project_id),
+            take_id,
+            verdict,
+            reason,
+            observed_start_state,
+            observed_end_state,
+            accepted_deviations,
+        )
+
+    def take_history(self, project_id: str, clip_id: str | None = None) -> dict[str, Any]:
+        return review_history(self._store_for_id(project_id), clip_id)
+
+    def build_package(
+        self,
+        manifest_path: Path,
+        sync_summary: bool = False,
+        clip_ids: list[str] | None = None,
+    ) -> dict[str, Any]:
+        project = load_project(manifest_path)
+        store = self._store_for_manifest(project, manifest_path)
+        expected = clip_ids or [shot.clip_id for shot in project.shots]
+        unknown = sorted(set(expected).difference(shot.clip_id for shot in project.shots))
+        if unknown:
+            raise VideoRuntimeError("Unknown package clips: " + ", ".join(unknown))
+        return build_package(store, expected, sync_summary)
+
+    def verify_package(self, package_root: Path) -> dict[str, Any]:
+        return verify_package(package_root.resolve())
+
+    @staticmethod
+    def _input_hashes(shots: list[ResolvedShot]) -> dict[str, str]:
+        values: dict[str, str] = {}
+        for shot in shots:
+            values[f"prompt:{shot.clip_id}"] = sha256_value(shot.prompt)
+            for index, reference in enumerate(shot.references):
+                if reference.path:
+                    values[f"reference:{shot.clip_id}:{index}:{reference.role}"] = sha256_file(reference.path)
+        return values
 
     @staticmethod
     def _retry_nonpaying(action: Any, attempts: int = 3) -> Any:

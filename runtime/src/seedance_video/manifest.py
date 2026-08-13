@@ -78,11 +78,27 @@ def resolve_project(project: VideoProject, manifest_path: Path) -> list[Resolved
             clone = reference.model_copy(deep=True)
             clone.path = _resolve_local(reference.path, base, f"reference for {shot.clip_id}")
             references.append(clone)
+        if shot.reference_tags and len(references) < len(shot.reference_tags):
+            raise ManifestError(
+                f"shot {shot.clip_id} has unresolved reference tags: "
+                + ", ".join(shot.reference_tags)
+            )
+        if shot.source_take_id and not any(
+            reference.role in {"first_frame", "reference_video", "base_video"}
+            for reference in references
+        ):
+            raise ManifestError(
+                f"shot {shot.clip_id} continues take {shot.source_take_id} but has no bound source reference"
+            )
 
         assert provider in ("ark", "minimax", "wanxiang", "vidu", "kling")
         resolved.append(
             ResolvedShot(
                 clip_id=shot.clip_id,
+                parent_clip_id=shot.parent_clip_id,
+                source_take_id=shot.source_take_id,
+                reference_tags=shot.reference_tags,
+                continuity_context=shot.continuity_context,
                 provider=provider,
                 model=str(model),
                 operation=shot.operation,
@@ -107,19 +123,72 @@ def manifest_from_project_state(
 ) -> dict[str, Any]:
     data = _load_mapping(project_state_path.resolve())
     project_id = str(data.get("project_id") or project_state_path.stem)
-    shots: list[dict[str, Any]] = []
-    for clip in data.get("clips", []):
-        if not isinstance(clip, dict):
-            continue
-        carriers = (clip.get("authoring_state") or {}).get("prompt_carriers") or []
-        prompt_parts = [clip.get("narrative_job", ""), *carriers, *(clip.get("this_clip_only") or [])]
-        prompt = "；".join(str(part).strip() for part in prompt_parts if str(part).strip())
-        shots.append(
-            {
-                "clip_id": clip.get("clip_id"),
-                "prompt": prompt or "TODO: 使用 Seedance Skill OS 编译此镜头提示词",
-            }
+    clips = {str(clip.get("clip_id")): clip for clip in data.get("clips", []) if isinstance(clip, dict)}
+    current_id = str(data.get("current_clip_id") or "")
+    if current_id not in clips:
+        raise ManifestError(f"current_clip_id does not identify a clip: {current_id}")
+    clip = clips[current_id]
+    if clip.get("status") not in {"ready", "repair"}:
+        raise ManifestError(
+            f"current clip {current_id} is not eligible for generation: status={clip.get('status')}"
         )
+    parent_id = clip.get("parent_clip_id")
+    source_take_id = None
+    continuity_context: dict[str, Any] = {
+        "planned_start_state": clip.get("planned_start_state") or {},
+        "continuity_locks": clip.get("continuity_locks") or [],
+        "allowed_changes": clip.get("allowed_changes") or [],
+        "handoff_requirements": clip.get("handoff_requirements") or [],
+    }
+    if parent_id:
+        parent = clips.get(str(parent_id))
+        if parent is None:
+            raise ManifestError(f"current clip {current_id} references missing parent {parent_id}")
+        if parent.get("status") not in {"accepted", "accepted_with_deviation"}:
+            raise ManifestError(f"parent clip {parent_id} must be accepted before compiling {current_id}")
+        observed_end = parent.get("observed_end_state")
+        if not isinstance(observed_end, dict) or not observed_end:
+            raise ManifestError(f"parent clip {parent_id} has no usable observed_end_state")
+        accepted = [
+            item
+            for item in data.get("take_history", [])
+            if isinstance(item, dict)
+            and str(item.get("clip_id")) == str(parent_id)
+            and item.get("verdict") in {"accept", "accept_with_deviation"}
+        ]
+        if not accepted:
+            raise ManifestError(f"parent clip {parent_id} has no accepted take history")
+        source_take_id = str(accepted[-1]["take_id"])
+        continuity_context["parent_observed_end_state"] = observed_end
+    authoring = clip.get("authoring_state") or {}
+    prompt_sections = [
+        ("镜头任务", [clip.get("narrative_job")]),
+        ("导演意图", authoring.get("prompt_carriers") or []),
+        ("本镜头仅完成", clip.get("this_clip_only") or []),
+        ("连续性锁定", clip.get("continuity_locks") or []),
+        ("允许变化", clip.get("allowed_changes") or []),
+        ("结束要求", [clip.get("transition_out")]),
+    ]
+    prompt_lines = []
+    for label, values in prompt_sections:
+        clean = [str(value).strip() for value in values if value is not None and str(value).strip()]
+        if clean:
+            prompt_lines.append(f"{label}：" + "；".join(clean))
+    reference_tags = [
+        str(tag)
+        for tag in (clip.get("planned_start_state") or {}).get("reference_tags", [])
+        if str(tag).strip()
+    ]
+    shots = [
+        {
+            "clip_id": current_id,
+            "parent_clip_id": parent_id,
+            "source_take_id": source_take_id,
+            "reference_tags": reference_tags,
+            "continuity_context": continuity_context,
+            "prompt": "\n".join(prompt_lines) or "TODO: 使用 Seedance Skill OS 编译此镜头提示词",
+        }
+    ]
     return {
         "schema_version": "1.0",
         "project_id": project_id,

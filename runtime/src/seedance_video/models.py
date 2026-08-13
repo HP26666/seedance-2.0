@@ -10,6 +10,7 @@ from .errors import ManifestError
 
 
 ProviderName = Literal["ark", "minimax", "wanxiang", "vidu", "kling"]
+ProjectKind = Literal["formal", "test"]
 ReferenceRole = Literal[
     "first_frame",
     "last_frame",
@@ -88,6 +89,10 @@ class ShotDefaults(StrictModel):
 
 class Shot(StrictModel):
     clip_id: str = Field(min_length=1, max_length=256, pattern=r"\S")
+    parent_clip_id: str | None = None
+    source_take_id: str | None = None
+    reference_tags: list[str] = Field(default_factory=list)
+    continuity_context: dict[str, Any] = Field(default_factory=dict)
     provider: ProviderName | None = None
     model: str | None = None
     operation: Literal["generate", "context_ir", "regenerate"] = "generate"
@@ -135,6 +140,11 @@ class TimelineItem(StrictModel):
 class VideoProject(StrictModel):
     schema_version: str = "1.0"
     project_id: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+    project_kind: ProjectKind | None = None
+    project_date: str | None = Field(default=None, pattern=r"^\d{8}$")
+    project_name: str | None = Field(default=None, min_length=1, max_length=128)
+    project_root: Path | None = None
+    delivery_root: Path | None = None
     project_state: Path | None = None
     budget: Budget
     output_profile: OutputProfile = Field(default_factory=OutputProfile)
@@ -157,6 +167,10 @@ class VideoProject(StrictModel):
 
 class ResolvedShot(StrictModel):
     clip_id: str
+    parent_clip_id: str | None = None
+    source_take_id: str | None = None
+    reference_tags: list[str] = Field(default_factory=list)
+    continuity_context: dict[str, Any] = Field(default_factory=dict)
     provider: ProviderName
     model: str
     operation: Literal["generate", "context_ir", "regenerate"]
@@ -187,6 +201,7 @@ class PreparedBatch(StrictModel):
     budget_rmb: Decimal
     total_estimated_cost_rmb: Decimal
     clip_ids: list[str]
+    input_hashes: dict[str, str] = Field(default_factory=dict)
     shots: list[ResolvedShot]
     costs: list[CostLine]
     created_at: str
@@ -195,6 +210,7 @@ class PreparedBatch(StrictModel):
 
 class TaskRecord(StrictModel):
     run_id: str
+    take_id: str | None = None
     project_id: str
     clip_id: str
     provider: ProviderName
@@ -217,7 +233,40 @@ class TaskRecord(StrictModel):
     artifact_sha256: str | None = None
     last_frame_path: str | None = None
     last_frame_sha256: str | None = None
+    review_status: Literal["accepted", "accepted_with_deviation", "repair", "rejected"] | None = None
     provider_response: dict[str, Any] = Field(default_factory=dict)
+
+
+class TakeReview(StrictModel):
+    review_id: str
+    project_id: str
+    clip_id: str
+    take_id: str
+    source_status: Literal["generated", "reviewed", "accepted", "accepted_with_deviation", "repair", "rejected"] = "generated"
+    verdict: Literal["accept", "accept_with_deviation", "repair", "reject"]
+    reason: str = ""
+    observed_start_state: dict[str, Any] = Field(default_factory=dict)
+    observed_end_state: dict[str, Any] = Field(default_factory=dict)
+    completed_beats: list[str] = Field(default_factory=list)
+    incomplete_beats: list[str] = Field(default_factory=list)
+    unexpected_completed_beats: list[str] = Field(default_factory=list)
+    continuity_breaks: list[str] = Field(default_factory=list)
+    accepted_deviations: list[str] = Field(default_factory=list)
+    observation_confidence: Literal["low", "medium", "high"] = "medium"
+    uncertainties: list[str] = Field(default_factory=list)
+    requires_user_confirmation: bool = False
+    created_at: str
+    supersedes_take_id: str | None = None
+
+
+class AssetRecord(StrictModel):
+    asset_id: str
+    asset_type: str
+    relative_path: str
+    sha256: str
+    size_bytes: int = Field(ge=0)
+    source: str | None = None
+    created_at: str
 
 
 def merge_native_options(defaults: NativeOptions, shot: NativeOptions, provider: str) -> dict[str, Any]:

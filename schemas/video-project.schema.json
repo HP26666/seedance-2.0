@@ -8,6 +8,11 @@
   "properties": {
     "schema_version": {"type": "string", "default": "1.0"},
     "project_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$", "maxLength": 128},
+    "project_kind": {"enum": ["formal", "test"]},
+    "project_date": {"type": ["string", "null"], "pattern": "^\\d{8}$"},
+    "project_name": {"type": ["string", "null"], "minLength": 1, "maxLength": 128},
+    "project_root": {"type": ["string", "null"]},
+    "delivery_root": {"type": ["string", "null"]},
     "project_state": {"type": ["string", "null"]},
     "budget": {
       "type": "object",
@@ -69,6 +74,10 @@
       "required": ["clip_id"],
       "properties": {
         "clip_id": {"type": "string", "minLength": 1, "maxLength": 256},
+        "parent_clip_id": {"type": ["string", "null"]},
+        "source_take_id": {"type": ["string", "null"]},
+        "reference_tags": {"type": "array", "items": {"type": "string"}},
+        "continuity_context": {"type": "object"},
         "provider": {"$ref": "#/$defs/provider"},
         "model": {"type": "string"},
         "operation": {"enum": ["generate", "context_ir", "regenerate"], "default": "generate"},
