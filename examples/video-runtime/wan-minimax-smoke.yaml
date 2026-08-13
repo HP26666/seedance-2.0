@@ -1,0 +1,39 @@
+schema_version: "1.0"
+project_id: wan-minimax-smoke
+
+budget:
+  max_cost_rmb: "5.00"
+
+output_profile:
+  width: 1280
+  height: 720
+  fps: 24
+  subtitle_mode: none
+
+shots:
+  - clip_id: wan-opening
+    provider: wanxiang
+    model: wan2.7-t2v
+    prompt: 清晨海边，平静海浪缓慢涌向沙滩，固定低机位，画面稳定，无人物，无文字。
+    duration_sec: 2
+    resolution: 720P
+    ratio: "16:9"
+
+  - clip_id: minimax-closing
+    provider: minimax
+    model: MiniMax-H3
+    prompt: 清晨海边，阳光逐渐照亮湿润沙滩，镜头缓慢向前推进，画面稳定，无人物，无文字。
+    duration_sec: 4
+    resolution: 768P
+    ratio: "16:9"
+    native_options:
+      minimax:
+        aigc_watermark: false
+
+timeline:
+  - clip_id: wan-opening
+    transition: cut
+
+  - clip_id: minimax-closing
+    transition: crossfade
+    transition_duration_sec: "0.5"

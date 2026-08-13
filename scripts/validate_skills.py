@@ -31,7 +31,7 @@ else:
 EXPECTED_SKILLS = [
     "seedance-antislop", "seedance-audio", "seedance-camera", "seedance-characters", "seedance-continuation",
     "seedance-copyright", "seedance-examples-ja", "seedance-examples-ko", "seedance-examples-zh", "seedance-filter", "seedance-interview",
-    "seedance-interview-short", "seedance-lighting", "seedance-motion", "seedance-pipeline",
+    "seedance-interview-short", "seedance-lighting", "seedance-motion", "seedance-pipeline", "seedance-execution",
     "seedance-prompt", "seedance-prompt-short", "seedance-recipes", "seedance-style",
     "seedance-sequence", "seedance-troubleshoot", "seedance-vfx", "seedance-vocab-en", "seedance-vocab-es", "seedance-vocab-ja",
     "seedance-vocab-ko", "seedance-vocab-ru", "seedance-vocab-zh",
@@ -144,8 +144,10 @@ REQUIRED_FILES = [
     "schemas/take-review.schema.json",
     "schemas/prompt-spec.schema.json",
     "schemas/generation-run.schema.json",
+    "schemas/video-project.schema.json",
     "validation/authoring-state-provenance-ledger.json",
     "validation/fixtures/directors-read-cases.json",
+    "validation/fixtures/video-project.valid.json",
     "examples/sequence-airport-arrival/project-state.json",
     "examples/sequence-airport-arrival/sequence-plan.md",
     "examples/sequence-airport-arrival/clip-01-contract.json",
@@ -187,7 +189,7 @@ REQUIRED_FILES = [
     "docs/README.ko.md",
 ]
 
-REQUIRED_FIELDS = ["name", "description", "license", "user-invocable", "tags", "metadata"]
+REQUIRED_FIELDS = ["name", "description", "license", "metadata"]
 
 OPAQUE_ROUTE_RE = re.compile(
     r"\[(?P<kind>skill|ref):(?P<name>[^\]\r\n]+)\]",

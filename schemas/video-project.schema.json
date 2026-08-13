@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Emily2040/seedance-2.0/schemas/video-project.schema.json",
+  "title": "Auditable Multi-Provider Video Project",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["project_id", "budget", "shots"],
+  "properties": {
+    "schema_version": {"type": "string", "default": "1.0"},
+    "project_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$", "maxLength": 128},
+    "project_state": {"type": ["string", "null"]},
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_cost_rmb"],
+      "properties": {"max_cost_rmb": {"type": ["number", "string"]}}
+    },
+    "output_profile": {"$ref": "#/$defs/output_profile"},
+    "defaults": {"$ref": "#/$defs/defaults"},
+    "shots": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/shot"}},
+    "timeline": {"type": "array", "items": {"$ref": "#/$defs/timeline_item"}},
+    "subtitle_file": {"type": ["string", "null"]}
+  },
+  "$defs": {
+    "provider": {"enum": ["ark", "minimax", "wanxiang", "vidu", "kling"]},
+    "native_options": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ark": {"type": "object"},
+        "minimax": {"type": "object"},
+        "wanxiang": {"type": "object"},
+        "vidu": {"type": "object"},
+        "kling": {"type": "object"}
+      }
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role"],
+      "properties": {
+        "role": {"enum": ["first_frame", "last_frame", "reference_image", "reference_video", "reference_audio", "base_video"]},
+        "path": {"type": "string"},
+        "url": {"type": "string"},
+        "resource_id": {"type": "string"},
+        "duration_sec": {"type": ["number", "string", "null"]}
+      },
+      "oneOf": [
+        {"required": ["path"], "not": {"anyOf": [{"required": ["url"]}, {"required": ["resource_id"]}]}},
+        {"required": ["url"], "not": {"anyOf": [{"required": ["path"]}, {"required": ["resource_id"]}]}},
+        {"required": ["resource_id"], "not": {"anyOf": [{"required": ["path"]}, {"required": ["url"]}]}}
+      ]
+    },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "provider": {"$ref": "#/$defs/provider"},
+        "model": {"type": "string"},
+        "duration_sec": {"type": "integer", "minimum": 1, "maximum": 60},
+        "resolution": {"type": "string"},
+        "ratio": {"type": "string"},
+        "native_options": {"$ref": "#/$defs/native_options"}
+      }
+    },
+    "shot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["clip_id"],
+      "properties": {
+        "clip_id": {"type": "string", "minLength": 1, "maxLength": 256},
+        "provider": {"$ref": "#/$defs/provider"},
+        "model": {"type": "string"},
+        "operation": {"enum": ["generate", "context_ir", "regenerate"], "default": "generate"},
+        "prompt": {"type": ["string", "null"]},
+        "prompt_file": {"type": ["string", "null"]},
+        "duration_sec": {"type": "integer", "minimum": 1, "maximum": 60},
+        "resolution": {"type": "string"},
+        "ratio": {"type": "string"},
+        "references": {"type": "array", "items": {"$ref": "#/$defs/reference"}},
+        "native_options": {"$ref": "#/$defs/native_options"}
+      },
+      "not": {"required": ["prompt", "prompt_file"]}
+    },
+    "timeline_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["clip_id"],
+      "properties": {
+        "clip_id": {"type": "string"},
+        "trim_in_sec": {"type": ["number", "string"]},
+        "trim_out_sec": {"type": ["number", "string", "null"]},
+        "transition": {"enum": ["cut", "crossfade"]},
+        "transition_duration_sec": {"type": ["number", "string"]}
+      }
+    },
+    "output_profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width": {"type": "integer", "minimum": 16, "maximum": 7680},
+        "height": {"type": "integer", "minimum": 16, "maximum": 7680},
+        "fps": {"type": ["number", "string"]},
+        "video_codec": {"type": "string"},
+        "audio_codec": {"type": "string"},
+        "audio_sample_rate": {"type": "integer"},
+        "pixel_format": {"type": "string"},
+        "crf": {"type": "integer", "minimum": 0, "maximum": 51},
+        "subtitle_mode": {"enum": ["none", "mux", "burn"]}
+      }
+    }
+  }
+}

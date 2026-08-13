@@ -89,6 +89,9 @@ NON_PROMPT_PRODUCING_SKILLS = {
     "skills/seedance-pipeline/SKILL.md": (
         "returns a sourced workflow plan and names the next artifact, not prompt text"
     ),
+    "skills/seedance-execution/SKILL.md": (
+        "executes an already-authored manifest through local provider tools, not prompt text"
+    ),
 }
 
 DIRECTORS_READ_ROUTES = {

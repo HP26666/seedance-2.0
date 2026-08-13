@@ -253,6 +253,7 @@ Concept art for the system, generated and curated. Every image is paired with se
 | [`seedance-vfx`](skills/seedance-vfx/SKILL.md) | Particles, destruction, energy, weather, magic, or transformation effects matter. |
 | [`seedance-audio`](skills/seedance-audio/SKILL.md) | Dialogue, lip-sync, music, ambience, or audio-reference behavior matters. |
 | [`seedance-pipeline`](skills/seedance-pipeline/SKILL.md) | The user asks about API, web workflow, ComfyUI, post-production, or integration. |
+| [`seedance-execution`](skills/seedance-execution/SKILL.md) | The user wants Codex to price, submit, resume, download, or finalize Ark, MiniMax, Wanxiang, Vidu, or Kling video jobs. |
 | [`seedance-recipes`](skills/seedance-recipes/SKILL.md) | The user wants a genre template or repeatable production recipe. |
 | [`seedance-troubleshoot`](skills/seedance-troubleshoot/SKILL.md) | Output quality is poor, unstable, blurry, off-prompt, or blocked. |
 

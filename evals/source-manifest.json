@@ -444,7 +444,7 @@
     {
       "path": "SKILL.md",
       "role": "root",
-      "sha256": "627e6f58b21514fc65438d36893b4c593b5177bed47f57b6b02a4c9a2bee37df"
+      "sha256": "c4ac8cb6e3dbead4d2177e59c7315e774b4c205a6b59ba32c3c5e4f9d2851da3"
     },
     {
       "path": "scripts/eval_run.py",
@@ -497,6 +497,11 @@
       "sha256": "51ddd2139b43ad3a272a2ac6347645c98dedf5f48b944f1a741d3e25380fcef2"
     },
     {
+      "path": "skills/seedance-execution/SKILL.md",
+      "role": "responder",
+      "sha256": "81bd2dc75d0b581815779296fd217d16137ebd31e443c5cde84e40bf2b7f15c8"
+    },
+    {
       "path": "skills/seedance-filter/SKILL.md",
       "role": "responder",
       "sha256": "343d3d47d12cb0d1732177402476bfe94f0bcc3f9b79c5043dd7c2b97e8bc3d0"
@@ -524,7 +529,7 @@
     {
       "path": "skills/seedance-pipeline/SKILL.md",
       "role": "responder",
-      "sha256": "d54099c3c65c97fdc7f37346a4298078cd7dc7b0c07038ed2cd47cd2af85c283"
+      "sha256": "3b05edd9494916bb330cc30d80b9a0294014d437be1a400c984d0a573ab2c8e3"
     },
     {
       "path": "skills/seedance-prompt/SKILL.md",

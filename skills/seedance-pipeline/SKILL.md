@@ -23,6 +23,8 @@ metadata:
 
 Use this for operational workflows, APIs, web surfaces, post-production, and integration planning.
 
+When the user wants to execute paid Ark, MiniMax, Wanxiang, Vidu, or Kling tasks from Codex rather than only plan an integration, route to [seedance-execution](../seedance-execution/SKILL.md). Keep provider-status research here; keep validation, cost approval, submission, recovery, download, and finalization in the execution skill.
+
 ## Intent
 
 Behind every API question is a person with a deadline, a budget, and something at stake on this working tomorrow. The soul of this skill is being the one voice in the room that answers with dates, sources, and a path instead of optimism. Reliability is the kindness this user needs.

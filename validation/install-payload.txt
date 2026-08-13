@@ -62,6 +62,9 @@ examples/sequence-observed-deviation/project-state-before.json
 examples/sequence-observed-deviation/take-review.json
 examples/standalone-clip/project-state.json
 examples/standalone-clip/prompt.md
+examples/video-runtime/five-provider-project.yaml
+examples/video-runtime/project.yaml
+examples/video-runtime/wan-minimax-smoke.yaml
 references/2d-anime-grammar.md
 references/agent-compatibility.md
 references/allocation-model.md
@@ -131,6 +134,7 @@ schemas/generation-run.schema.json
 schemas/project-state.schema.json
 schemas/prompt-spec.schema.json
 schemas/take-review.schema.json
+schemas/video-project.schema.json
 scripts/behavior_contract_check.py
 scripts/build_hero.py
 scripts/build_masthead_outlines.py
@@ -160,6 +164,7 @@ skills/seedance-copyright/SKILL.md
 skills/seedance-examples-ja/SKILL.md
 skills/seedance-examples-ko/SKILL.md
 skills/seedance-examples-zh/SKILL.md
+skills/seedance-execution/SKILL.md
 skills/seedance-filter/SKILL.md
 skills/seedance-interview-short/SKILL.md
 skills/seedance-interview/SKILL.md
@@ -183,5 +188,6 @@ validation/authoring-state-provenance-ledger.json
 validation/fixtures/directors-read-cases.json
 validation/fixtures/generation-run.valid.json
 validation/fixtures/prompt-spec.valid.json
+validation/fixtures/video-project.valid.json
 validation/install-payload.txt
 validation/schema-instances.json

@@ -25,6 +25,17 @@
     "reference_tags": {"type": "array", "items": {"type": "string"}},
     "prompt": {"type": "string"},
     "result_status": {"enum": ["not_run_fixture", "submitted", "generated", "reviewed", "accepted", "rejected"]},
-    "is_synthetic_fixture": {"type": "boolean"}
+    "is_synthetic_fixture": {"type": "boolean"},
+    "provider": {"enum": ["ark", "minimax", "wanxiang", "vidu", "kling"]},
+    "model": {"type": "string"},
+    "operation": {"enum": ["generate", "context_ir", "regenerate"]},
+    "provider_task_id": {"type": ["string", "null"]},
+    "request_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "runtime_status": {"type": "string"},
+    "price_snapshot": {"type": "object"},
+    "estimated_cost_rmb": {"type": ["string", "number"]},
+    "actual_cost_rmb": {"type": ["string", "number", "null"]},
+    "error": {"type": ["string", "null"]},
+    "artifact_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}
   }
 }
