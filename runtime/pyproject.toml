@@ -1,0 +1,34 @@
+[project]
+name = "seedance-video-runtime"
+version = "0.1.0"
+description = "Auditable five-provider video execution runtime for Codex"
+requires-python = ">=3.13"
+dependencies = [
+  "httpx>=0.28.1,<1",
+  "keyring>=25.6.0,<26",
+  "mcp>=2.0.0,<3",
+  "pyjwt>=2.10.1,<3",
+  "pydantic>=2.11.0,<3",
+  "pyyaml>=6.0.2,<7",
+  "typer>=0.16.0,<1",
+]
+
+[project.scripts]
+seedance-video = "seedance_video.cli:app_entry"
+seedance-video-mcp = "seedance_video.mcp_server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/seedance_video"]
+
+[tool.hatch.build]
+include = [
+  "src/seedance_video/**/*.py",
+  "src/seedance_video/data/*.yaml",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

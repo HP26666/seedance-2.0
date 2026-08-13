@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "project_id": "schema_fixture_dual_provider",
+  "budget": {"max_cost_rmb": "10.00"},
+  "output_profile": {"width": 1920, "height": 1080, "fps": 24},
+  "shots": [
+    {
+      "clip_id": "clip_01",
+      "provider": "minimax",
+      "model": "MiniMax-H3",
+      "prompt": "Schema fixture only; no paid provider call is made.",
+      "duration_sec": 4,
+      "resolution": "768P",
+      "ratio": "16:9",
+      "references": []
+    }
+  ],
+  "timeline": [{"clip_id": "clip_01", "transition": "cut"}]
+}

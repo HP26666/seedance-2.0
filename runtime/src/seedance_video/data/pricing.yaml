@@ -1,0 +1,145 @@
+schema_version: "1.0"
+providers:
+  ark:
+    doubao-seedance-2.0:
+      match_prefixes: ["doubao-seedance-2-0-", "doubao-seedance-2.0-"]
+      version: "2026-08-12"
+      effective_at: "2026-08-12T00:00:00+08:00"
+      verified_at: "2026-08-13T00:00:00+08:00"
+      source_url: "https://www.volcengine.com/docs/82379/1544106?lang=zh"
+      currency: CNY
+      billing_unit: million_output_tokens
+      stale_after_days: 30
+      default_fps: 24
+      input_video_minimum_tokens_unknown: true
+      resolution_pixels:
+        480p: 414720
+        720p: 921600
+        1080p: 2073600
+        4k: 8294400
+      rates_rmb_per_million_tokens:
+        480p_720p: {without_video: "46.00", with_video: "28.00"}
+        1080p: {without_video: "51.00", with_video: "31.00"}
+        4k: {without_video: "26.00", with_video: "16.00"}
+  minimax:
+    MiniMax-H3:
+      version: "2026-08-13"
+      effective_at: "2026-08-13T00:00:00+08:00"
+      verified_at: "2026-08-13T00:00:00+08:00"
+      source_url: "https://platform.minimaxi.com/docs/guides/pricing-paygo"
+      currency: CNY
+      billing_unit: output_second_plus_references
+      stale_after_days: 30
+      output_rmb_per_second: {768P: "0.50", 2K: "0.80"}
+      free_images: 5
+      extra_image_rmb: "0.20"
+      regeneration_output_rmb_per_second: "0.30"
+      regeneration_extra_image_rmb: "0.15"
+      regeneration_input_video_rmb_per_second: "0.30"
+      context_ir_input_rmb_per_million: "5.80"
+      context_ir_output_rmb_per_million: "23.00"
+  wanxiang:
+    wan2.7-t2v:
+      match_prefixes: ["wan2.7-t2v-"]
+      version: "2026-08-13"
+      effective_at: "2026-06-12T00:00:00+08:00"
+      verified_at: "2026-08-13T00:00:00+08:00"
+      source_url: "https://help.aliyun.com/zh/model-studio/model-pricing"
+      currency: CNY
+      billing_unit: output_second
+      stale_after_days: 30
+      output_rmb_per_second: {720P: "0.60", 1080P: "1.00"}
+    wan2.7-i2v:
+      match_prefixes: ["wan2.7-i2v-"]
+      version: "2026-08-13"
+      effective_at: "2026-04-25T00:00:00+08:00"
+      verified_at: "2026-08-13T00:00:00+08:00"
+      source_url: "https://help.aliyun.com/zh/model-studio/model-pricing"
+      currency: CNY
+      billing_unit: output_second
+      stale_after_days: 30
+      output_rmb_per_second: {720P: "0.60", 1080P: "1.00"}
+    wan2.7-r2v:
+      match_prefixes: ["wan2.7-r2v-"]
+      version: "2026-08-13"
+      effective_at: "2026-06-12T00:00:00+08:00"
+      verified_at: "2026-08-13T00:00:00+08:00"
+      source_url: "https://help.aliyun.com/zh/model-studio/model-pricing"
+      currency: CNY
+      billing_unit: input_plus_output_second
+      stale_after_days: 30
+      bill_input_video: true
+      input_video_billable_cap_sec: 5
+      output_rmb_per_second: {720P: "0.60", 1080P: "1.00"}
+  vidu:
+    viduq3-pro:
+      version: "2026-08-13"
+      effective_at: "2026-08-13T00:00:00+08:00"
+      verified_at: "2026-08-13T00:00:00+08:00"
+      source_url: "https://platform.vidu.cn/docs/pricing"
+      currency: CNY
+      billing_unit: credits
+      stale_after_days: 30
+      rmb_per_credit: "0.03125"
+      credits_per_second:
+        standard:
+          instant: {540p: "9", 720p: "20", 1080p: "24"}
+          off_peak: {540p: "5", 720p: "10", 1080p: "12"}
+        reference: {instant: {}, off_peak: {}}
+    viduq3-turbo:
+      version: "2026-08-13"
+      effective_at: "2026-08-13T00:00:00+08:00"
+      verified_at: "2026-08-13T00:00:00+08:00"
+      source_url: "https://platform.vidu.cn/docs/pricing"
+      currency: CNY
+      billing_unit: credits
+      stale_after_days: 30
+      rmb_per_credit: "0.03125"
+      credits_per_second:
+        standard:
+          instant: {540p: "7", 720p: "12", 1080p: "13"}
+          off_peak: {540p: "4", 720p: "6", 1080p: "7"}
+        reference:
+          instant: {540p: "4", 720p: "10", 1080p: "13"}
+          off_peak: {540p: "2", 720p: "5", 1080p: "7"}
+    viduq3:
+      version: "2026-08-13"
+      effective_at: "2026-08-13T00:00:00+08:00"
+      verified_at: "2026-08-13T00:00:00+08:00"
+      source_url: "https://platform.vidu.cn/docs/pricing"
+      currency: CNY
+      billing_unit: credits
+      stale_after_days: 30
+      rmb_per_credit: "0.03125"
+      credits_per_second:
+        standard: {instant: {}, off_peak: {}}
+        reference:
+          instant: {540p: "7", 720p: "12", 1080p: "15"}
+          off_peak: {540p: "4", 720p: "6", 1080p: "7"}
+  kling:
+    kling-v3:
+      version: "2026-08-13"
+      effective_at: "2026-02-25T00:00:00+08:00"
+      verified_at: "2026-08-13T00:00:00+08:00"
+      source_url: "https://docs.qingque.cn/d/home/eZQAyImcbaS0fz-8ANjXvU5ed?identityId=2E1MlYrrPk4"
+      currency: CNY
+      billing_unit: credits
+      stale_after_days: 30
+      rmb_per_credit:
+      credits_per_second:
+        720p: {audio: "9", silent: "6"}
+        1080p: {audio: "12", silent: "8"}
+        4k: {audio: "3", silent: "3"}
+    kling-v3-omni:
+      version: "2026-08-13"
+      effective_at: "2026-02-25T00:00:00+08:00"
+      verified_at: "2026-08-13T00:00:00+08:00"
+      source_url: "https://docs.qingque.cn/d/home/eZQAyImcbaS0fz-8ANjXvU5ed?identityId=2E1MlYrrPk4"
+      currency: CNY
+      billing_unit: credits
+      stale_after_days: 30
+      rmb_per_credit:
+      credits_per_second:
+        720p: {audio: "9", silent: "6"}
+        1080p: {audio: "12", silent: "8"}
+        4k: {audio: "3", silent: "3"}

@@ -1,0 +1,37 @@
+schema_version: "1.0"
+project_id: dual-provider-demo
+budget:
+  max_cost_rmb: "20.00"
+output_profile:
+  width: 1920
+  height: 1080
+  fps: 24
+  subtitle_mode: none
+shots:
+  - clip_id: ark-opening
+    provider: ark
+    model: doubao-seedance-2-0-REPLACE_WITH_VERSION
+    prompt: 清晨海边，人物从画面左侧走入，镜头稳定缓慢后退，风吹动衣角。
+    duration_sec: 5
+    resolution: 720p
+    ratio: "16:9"
+    native_options:
+      ark:
+        return_last_frame: true
+        generate_audio: true
+  - clip_id: minimax-closing
+    provider: minimax
+    model: MiniMax-H3
+    prompt: 延续海边清晨的光线与人物状态，人物停下看向海面，镜头轻微推进。
+    duration_sec: 5
+    resolution: 768P
+    ratio: "16:9"
+    native_options:
+      minimax:
+        aigc_watermark: false
+timeline:
+  - clip_id: ark-opening
+    transition: cut
+  - clip_id: minimax-closing
+    transition: crossfade
+    transition_duration_sec: "0.5"

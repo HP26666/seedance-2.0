@@ -17,6 +17,7 @@
   ],
   "properties": {
     "run_id": {"type": "string"},
+    "take_id": {"type": "string"},
     "project_id": {"type": "string"},
     "clip_id": {"type": "string"},
     "surface": {"type": "string"},
@@ -24,7 +25,19 @@
     "input_mode": {"type": "string"},
     "reference_tags": {"type": "array", "items": {"type": "string"}},
     "prompt": {"type": "string"},
-    "result_status": {"enum": ["not_run_fixture", "submitted", "generated", "reviewed", "accepted", "rejected"]},
-    "is_synthetic_fixture": {"type": "boolean"}
+    "result_status": {"enum": ["not_run_fixture", "submitted", "generated", "reviewed", "accepted", "accepted_with_deviation", "repair", "rejected"]},
+    "is_synthetic_fixture": {"type": "boolean"},
+    "provider": {"enum": ["ark", "minimax", "wanxiang", "vidu", "kling"]},
+    "model": {"type": "string"},
+    "operation": {"enum": ["generate", "context_ir", "regenerate"]},
+    "provider_task_id": {"type": ["string", "null"]},
+    "request_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "runtime_status": {"type": "string"},
+    "review_status": {"type": ["string", "null"]},
+    "price_snapshot": {"type": "object"},
+    "estimated_cost_rmb": {"type": ["string", "number"]},
+    "actual_cost_rmb": {"type": ["string", "number", "null"]},
+    "error": {"type": ["string", "null"]},
+    "artifact_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}
   }
 }

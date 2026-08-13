@@ -1,0 +1,64 @@
+schema_version: "1.0"
+project_id: five-provider-demo
+budget:
+  max_cost_rmb: "50.00"
+output_profile:
+  width: 1920
+  height: 1080
+  fps: 24
+  subtitle_mode: none
+shots:
+  - clip_id: ark-shot
+    provider: ark
+    model: doubao-seedance-2-0-REPLACE_WITH_VERSION
+    prompt: 清晨海边，人物从画面左侧走入，镜头稳定缓慢后退。
+    duration_sec: 5
+    resolution: 720p
+    ratio: "16:9"
+    native_options:
+      ark:
+        return_last_frame: true
+  - clip_id: minimax-shot
+    provider: minimax
+    model: MiniMax-H3
+    prompt: 延续清晨海边的光线，人物停下看向海面，镜头轻微推进。
+    duration_sec: 5
+    resolution: 768P
+    ratio: "16:9"
+  - clip_id: wanxiang-shot
+    provider: wanxiang
+    model: wan2.7-t2v
+    prompt: 海浪掠过湿润沙滩，低机位沿水线平稳横移。
+    duration_sec: 5
+    resolution: 720P
+    ratio: "16:9"
+  - clip_id: vidu-shot
+    provider: vidu
+    model: viduq3-turbo
+    prompt: 人物沿海岸继续前行，保持服装、方向和清晨光线一致。
+    duration_sec: 5
+    resolution: 720p
+    ratio: "16:9"
+  - clip_id: kling-shot
+    provider: kling
+    model: kling-v3
+    prompt: 人物在远景中停住，朝阳从云后露出，镜头缓慢升高收束。
+    duration_sec: 3
+    resolution: 720p
+    ratio: "16:9"
+    native_options:
+      kling:
+        sound: "off"
+timeline:
+  - clip_id: ark-shot
+    transition: cut
+  - clip_id: minimax-shot
+    transition: crossfade
+    transition_duration_sec: "0.5"
+  - clip_id: wanxiang-shot
+    transition: cut
+  - clip_id: vidu-shot
+    transition: cut
+  - clip_id: kling-shot
+    transition: crossfade
+    transition_duration_sec: "0.5"

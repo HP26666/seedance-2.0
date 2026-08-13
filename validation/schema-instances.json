@@ -21,6 +21,9 @@
     "take-review.schema.json": [
       "examples/sequence-airport-arrival/clip-01-take-review.json",
       "examples/sequence-observed-deviation/take-review.json"
+    ],
+    "video-project.schema.json": [
+      "validation/fixtures/video-project.valid.json"
     ]
   }
 }
