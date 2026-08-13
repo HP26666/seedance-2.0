@@ -27,8 +27,10 @@ def verify() -> str:
         raise RuntimeError(f"origin push URL must be {ALLOWED_ORIGIN}, got {origin}")
     if "Emily2040" in upstream or upstream.rstrip("/").endswith(BLOCKED_REPOSITORY):
         raise RuntimeError("upstream push is still enabled")
-    if not branch.startswith("codex/"):
-        raise RuntimeError(f"release branch must start with codex/: {branch}")
+    if branch != "jiayi-dev" and not branch.startswith("codex/"):
+        raise RuntimeError(
+            f"release branch must be jiayi-dev or start with codex/: {branch}"
+        )
     staged = [Path(line) for line in git("diff", "--cached", "--name-only").splitlines() if line]
     forbidden = []
     for path in staged:
