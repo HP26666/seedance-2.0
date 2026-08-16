@@ -163,6 +163,25 @@ class ManifestPricingTests(unittest.TestCase):
                 Decimal("0.450000"),
             )
 
+    def test_dreamina_uses_user_credit_conversion_and_requires_estimate(self) -> None:
+        common = {
+            "clip_id": "dreamina-price",
+            "provider": "dreamina",
+            "model": "seedance2.0fast",
+            "operation": "generate",
+            "prompt": "price test",
+            "duration_sec": 5,
+            "resolution": "720p",
+            "ratio": "16:9",
+            "references": [],
+        }
+        shot = ResolvedShot(**common, native_options={"estimated_credits": 240})
+        line = PriceCatalog().estimate(shot)
+        self.assertEqual(line.amount_rmb, Decimal("2.000000"))
+        self.assertIn("240 credits", line.formula)
+        with self.assertRaises(PricingError):
+            PriceCatalog().estimate(ResolvedShot(**common, native_options={}))
+
     def test_unknown_model_and_budget_overrun_block_prepare(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

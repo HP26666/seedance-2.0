@@ -1,0 +1,22 @@
+schema_version: "1.0"
+project_id: dreamina-cli-demo
+budget:
+  max_cost_rmb: "5.00"
+output_profile:
+  width: 1920
+  height: 1080
+  fps: 24
+shots:
+  - clip_id: dreamina-text-shot
+    provider: dreamina
+    model: seedance2.0fast
+    prompt: 清晨海边，人物从画面左侧走入，镜头稳定缓慢后退。
+    duration_sec: 5
+    resolution: 720p
+    ratio: "16:9"
+    native_options:
+      dreamina:
+        estimated_credits: 120
+timeline:
+  - clip_id: dreamina-text-shot
+    transition: cut

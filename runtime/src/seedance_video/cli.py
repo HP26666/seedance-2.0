@@ -8,7 +8,7 @@ from typing import Annotated, Any
 import typer
 import yaml
 
-from .auth import auth_status, set_credential
+from .auth import auth_status, dreamina_auth, dreamina_checklogin, set_credential
 from .codex_install import install_codex
 from .engine import VideoEngine, default_override_path
 from .errors import VideoRuntimeError
@@ -27,7 +27,7 @@ from .workspace import (
 )
 
 
-app = typer.Typer(help="Auditable five-provider video runtime", no_args_is_help=True)
+app = typer.Typer(help="Auditable six-provider video runtime", no_args_is_help=True)
 auth_app = typer.Typer(help="Store provider credentials in the OS credential manager")
 pricing_app = typer.Typer(help="Inspect and override versioned prices")
 codex_app = typer.Typer(help="Register the local MCP server with Codex")
@@ -164,6 +164,40 @@ def show_auth_status() -> None:
     _print(auth_status())
 
 
+@auth_app.command("login")
+def auth_login(
+    provider: str,
+    headless: bool = typer.Option(False, help="Print Dreamina device-flow data and exit"),
+) -> None:
+    if provider != "dreamina":
+        raise VideoRuntimeError("OAuth login is currently supported for dreamina only")
+    _print(dreamina_auth("login", headless=headless))
+
+
+@auth_app.command("relogin")
+def auth_relogin(
+    provider: str,
+    headless: bool = typer.Option(False, help="Print Dreamina device-flow data and exit"),
+) -> None:
+    if provider != "dreamina":
+        raise VideoRuntimeError("OAuth relogin is currently supported for dreamina only")
+    _print(dreamina_auth("relogin", headless=headless))
+
+
+@auth_app.command("logout")
+def auth_logout(provider: str) -> None:
+    if provider != "dreamina":
+        raise VideoRuntimeError("OAuth logout is currently supported for dreamina only")
+    _print(dreamina_auth("logout"))
+
+
+@auth_app.command("checklogin")
+def auth_checklogin(provider: str, device_code: str, poll: int = 30) -> None:
+    if provider != "dreamina":
+        raise VideoRuntimeError("OAuth checklogin is currently supported for dreamina only")
+    _print(dreamina_checklogin(device_code, poll))
+
+
 @pricing_app.command("show")
 def pricing_show() -> None:
     _print(_engine().catalog.show())
@@ -259,7 +293,7 @@ def app_entry() -> None:
         app()
     except VideoRuntimeError as exc:
         typer.echo(json.dumps({"error": str(exc)}, ensure_ascii=False), err=True)
-        raise typer.Exit(1) from exc
+        raise SystemExit(1) from None
 
 
 if __name__ == "__main__":

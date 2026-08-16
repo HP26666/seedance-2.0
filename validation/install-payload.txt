@@ -62,6 +62,7 @@ examples/sequence-observed-deviation/project-state-before.json
 examples/sequence-observed-deviation/take-review.json
 examples/standalone-clip/project-state.json
 examples/standalone-clip/prompt.md
+examples/video-runtime/dreamina-project.yaml
 examples/video-runtime/five-provider-project.yaml
 examples/video-runtime/project.yaml
 examples/video-runtime/wan-minimax-smoke.yaml

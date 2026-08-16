@@ -15,6 +15,7 @@ Use this reference for Seedance 2.0 operational planning on Volcengine, BytePlus
 | Runway | Runway web/API/MCP workflow with `seedance2`, hosted uploads, and Runway plan/region constraints. | duration, ratios, plan, region, SDK field support, audio-reference combination rules |
 | Provider/router APIs | EvoLink, OpenRouter, Kie.ai, PiAPI, LaoZhang, Runware, ModelsLab, AI/ML API, MuAPI, SeeGen, Segmind, or similar surfaces. | base URL, model ID, task endpoint, polling endpoint, callback/webhook support, billing unit, file hosting, reference schema, face policy, output URL lifetime, rights terms |
 | China-facing official surfaces | ByteDance Seed, Volcengine Ark, BytePlus ModelArk, Doubao, Jimeng/Jianying, CapCut/Jianying. | language/region, account tier, enterprise or individual access, identity verification, portrait/virtual-avatar flow, console entitlement, exact docs date |
+| Dreamina / Jimeng CLI | Local official CLI automation with OAuth device login, member credits, async submit/query, and local result download. | installed CLI version, subcommand help, login state, membership entitlement, model availability, credit estimate, exact JSON result fields |
 | Wrapper APIs | Fast prototyping through a third-party provider. | whether names, prices, moderation, duration, or face support are wrapper-specific |
 
 ## Async Task Lifecycle
@@ -47,6 +48,8 @@ Runway docs are the current source for Runway's `seedance2` API surface, `runway
 Provider/router surfaces are integration conveniences, not source-of-truth model specs. As of 2026-06-20, the repo tracks EvoLink, OpenRouter, Kie.ai, PiAPI, LaoZhang, Runware, ModelsLab, AI/ML API, MuAPI, SeeGen, and Segmind as public pages or docs that mention Seedance 2.0 access. Use the active surface's own docs for model IDs and fields, and never merge schemas across providers.
 
 Chinese-language search results need classification before use. Official ByteDance/Volcengine/BytePlus/Doubao/Jimeng/Jianying pages can support China-facing surface guidance. Hosted workflows, Chinese blogs, pricing comparisons, and business-partner news can provide context, but they are not public API contracts unless they link to provider-owned API docs.
+
+Dreamina CLI is an official product automation surface, not a reusable HTTP API schema. As verified on 2026-08-16, its generation commands submit asynchronous tasks and return a `submit_id`/generation status that must be followed through `query_result`; `list_task` supports reconciliation and `query_result --download_dir` retrieves result media. Login uses the CLI's local OAuth device flow. Always inspect the installed command help before building arguments, and keep member-credit estimation in the local approval policy because the CLI does not expose a general pre-submit quote command.
 
 BytePlus pages can be JavaScript-rendered. Do not infer live pricing or model IDs from incomplete static fetches.
 

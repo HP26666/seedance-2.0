@@ -77,6 +77,7 @@ class PriceCatalog:
             "wanxiang": self._estimate_wanxiang,
             "vidu": self._estimate_vidu,
             "kling": self._estimate_kling,
+            "dreamina": self._estimate_dreamina,
         }[shot.provider]
         amount, formula = estimator(shot, price)
         return CostLine(
@@ -241,4 +242,24 @@ class PriceCatalog:
         rmb_rate = _decimal(rmb_per_credit)
         return credits * rmb_rate, (
             f"{shot.duration_sec}s × {rate} credits/s × {rmb_rate} RMB/credit"
+        )
+
+    @staticmethod
+    def _estimate_dreamina(shot: ResolvedShot, price: dict[str, Any]) -> tuple[Decimal, str]:
+        credits = shot.native_options.get("estimated_credits")
+        if credits in (None, ""):
+            raise PricingError(
+                f"shot {shot.clip_id}: Dreamina requires "
+                "native_options.dreamina.estimated_credits for pre-submit approval"
+            )
+        credit_amount = _decimal(credits)
+        if credit_amount <= 0:
+            raise PricingError(
+                f"shot {shot.clip_id}: Dreamina estimated_credits must be greater than zero"
+            )
+        credits_per_rmb = _decimal(price["credits_per_rmb"])
+        amount = credit_amount / credits_per_rmb
+        return amount, (
+            f"{format(credit_amount, 'f')} credits ÷ "
+            f"{format(credits_per_rmb, 'f')} credits/RMB"
         )

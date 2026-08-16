@@ -1,7 +1,7 @@
 [project]
 name = "seedance-video-runtime"
 version = "0.1.0"
-description = "Auditable five-provider video execution runtime for Codex"
+description = "Auditable six-provider video execution runtime for Codex"
 requires-python = ">=3.13"
 dependencies = [
   "httpx>=0.28.1,<1",

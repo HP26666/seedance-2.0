@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import os
+import shutil
+import subprocess
 from getpass import getpass
 from typing import Any
 
@@ -20,6 +22,109 @@ CREDENTIALS: dict[str, dict[str, tuple[str, str]]] = {
         "secret_key": ("kling_secret_key", "KLING_SECRET_KEY"),
     },
 }
+
+
+def _dreamina_binary() -> str | None:
+    configured = os.getenv("DREAMINA_CLI_BIN")
+    if configured and os.path.isfile(configured):
+        return os.path.abspath(configured)
+    return shutil.which(configured or "dreamina")
+
+
+def dreamina_auth(action: str, *, headless: bool = False) -> dict[str, Any]:
+    if action not in {"login", "relogin", "logout"}:
+        raise VideoRuntimeError("Dreamina auth action must be login, relogin, or logout")
+    binary = _dreamina_binary()
+    if binary is None:
+        raise VideoRuntimeError(
+            "dreamina CLI not found; install it from https://jimeng.jianying.com/cli "
+            "or set DREAMINA_CLI_BIN"
+        )
+    args = [binary, action]
+    if headless:
+        if action == "logout":
+            raise VideoRuntimeError("Dreamina logout does not support --headless")
+        args.append("--headless")
+    completed = subprocess.run(args, check=False)
+    if completed.returncode:
+        raise VideoRuntimeError(f"dreamina {action} failed with exit code {completed.returncode}")
+    return {
+        "provider": "dreamina",
+        "action": action,
+        "succeeded": True,
+        "authorization_complete": action == "logout" or not headless,
+    }
+
+
+def dreamina_checklogin(device_code: str, poll: int = 30) -> dict[str, Any]:
+    if not device_code.strip():
+        raise VideoRuntimeError("Dreamina device_code must not be empty")
+    if poll < 1 or poll > 600:
+        raise VideoRuntimeError("Dreamina checklogin poll must be 1-600 seconds")
+    binary = _dreamina_binary()
+    if binary is None:
+        raise VideoRuntimeError(
+            "dreamina CLI not found; install it from https://jimeng.jianying.com/cli "
+            "or set DREAMINA_CLI_BIN"
+        )
+    completed = subprocess.run(
+        [
+            binary,
+            "login",
+            "checklogin",
+            f"--device_code={device_code.strip()}",
+            f"--poll={poll}",
+        ],
+        check=False,
+    )
+    if completed.returncode:
+        raise VideoRuntimeError(
+            f"dreamina login checklogin failed with exit code {completed.returncode}"
+        )
+    return {
+        "provider": "dreamina",
+        "action": "checklogin",
+        "succeeded": True,
+        "authorization_complete": True,
+    }
+
+
+def _dreamina_status() -> dict[str, Any]:
+    binary = _dreamina_binary()
+    if binary is None:
+        return {
+            "configured": False,
+            "fields": {
+                "oauth_session": {"configured": False, "source": "missing_cli"},
+            },
+        }
+    try:
+        completed = subprocess.run(
+            [binary, "user_credit"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+            timeout=20,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return {
+            "configured": False,
+            "fields": {
+                "oauth_session": {"configured": False, "source": "status_check_failed"},
+            },
+        }
+    configured = completed.returncode == 0
+    return {
+        "configured": configured,
+        "fields": {
+            "oauth_session": {
+                "configured": configured,
+                "source": "dreamina_oauth" if configured else "missing_login",
+            },
+        },
+    }
 
 
 def _credential_spec(provider: str, field: str | None) -> tuple[str, str, str]:
@@ -87,4 +192,5 @@ def auth_status() -> dict[str, dict[str, Any]]:
             "configured": all(value["configured"] for value in field_status.values()),
             "fields": field_status,
         }
+    result["dreamina"] = _dreamina_status()
     return result

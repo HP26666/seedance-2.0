@@ -10,9 +10,10 @@ from unittest.mock import patch
 
 import httpx
 
-from seedance_video.errors import ProviderError, SubmissionUnknownError
-from seedance_video.models import ResolvedShot
+from seedance_video.errors import ManifestError, ProviderError, SubmissionUnknownError
+from seedance_video.models import Reference, ResolvedShot
 from seedance_video.providers.ark import ArkProvider
+from seedance_video.providers.dreamina import DreaminaProvider
 from seedance_video.providers.kling import KlingProvider
 from seedance_video.providers.minimax import MiniMaxProvider
 from seedance_video.providers.vidu import ViduProvider
@@ -26,8 +27,15 @@ def shot(provider: str = "minimax") -> ResolvedShot:
         "wanxiang": "wan2.7-t2v",
         "vidu": "viduq3-turbo",
         "kling": "kling-v3",
+        "dreamina": "seedance2.0fast",
     }
-    resolutions = {"minimax": "768P", "wanxiang": "720P", "vidu": "720p", "kling": "720p"}
+    resolutions = {
+        "minimax": "768P",
+        "wanxiang": "720P",
+        "vidu": "720p",
+        "kling": "720p",
+        "dreamina": "720p",
+    }
     return ResolvedShot(
         clip_id="clip-1",
         provider=provider,
@@ -38,7 +46,7 @@ def shot(provider: str = "minimax") -> ResolvedShot:
         resolution=resolutions.get(provider, "720p"),
         ratio="16:9",
         references=[],
-        native_options={},
+        native_options={"estimated_credits": 120} if provider == "dreamina" else {},
     )
 
 
@@ -196,6 +204,121 @@ class ProviderTests(unittest.TestCase):
         self.assertNotIn("top-secret", argv)
         self.assertIn("--format", argv)
         self.assertEqual(run.call_args.kwargs["env"]["ARK_API_KEY"], "top-secret")
+
+    @patch("seedance_video.providers.dreamina.subprocess.run")
+    def test_dreamina_create_query_list_and_actual_credits(self, run) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            binary = root / "dreamina.exe"
+            binary.write_bytes(b"probe")
+            downloaded = root / "dreamina-result.mp4"
+            downloaded.write_bytes(b"video")
+            run.side_effect = [
+                subprocess.CompletedProcess(
+                    args=[],
+                    returncode=0,
+                    stdout=json.dumps({"submit_id": "jm-1", "gen_status": "querying"}),
+                    stderr="",
+                ),
+                subprocess.CompletedProcess(
+                    args=[],
+                    returncode=0,
+                    stdout=json.dumps(
+                        {
+                            "submit_id": "jm-1",
+                            "gen_status": "success",
+                            "local_path": str(downloaded),
+                            "credits_consumed": 240,
+                        }
+                    ),
+                    stderr="",
+                ),
+                subprocess.CompletedProcess(
+                    args=[],
+                    returncode=0,
+                    stdout=json.dumps(
+                        {"tasks": [{"submit_id": "jm-1", "gen_status": "success"}]}
+                    ),
+                    stderr="",
+                ),
+            ]
+            provider = DreaminaProvider(str(binary))
+            submitted = provider.submit(shot("dreamina"), root)
+            self.assertEqual(submitted["task_id"], "jm-1")
+            self.assertEqual(submitted["status"], "processing")
+            result = provider.get("jm-1", root)
+            self.assertEqual(result["status"], "succeeded")
+            self.assertEqual(result["usage"]["actual_cost_rmb"], "2")
+            self.assertEqual(provider.list()[0]["task_id"], "jm-1")
+            with self.assertRaises(ProviderError):
+                provider.cancel("jm-1")
+        submit_argv = run.call_args_list[0].args[0]
+        self.assertEqual(submit_argv[1], "text2video")
+        self.assertIn("--model_version=seedance2.0fast", submit_argv)
+        self.assertIn("--poll=0", submit_argv)
+
+    def test_dreamina_routes_local_reference_workflows(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            binary = root / "dreamina.exe"
+            binary.write_bytes(b"probe")
+            first = root / "first.png"
+            last = root / "last.png"
+            audio = root / "audio.mp3"
+            for path in (first, last, audio):
+                path.write_bytes(b"asset")
+            provider = DreaminaProvider(str(binary))
+            base = shot("dreamina")
+            image = base.model_copy(
+                update={"references": [Reference(role="first_frame", path=first)]}
+            )
+            frames = base.model_copy(
+                update={
+                    "references": [
+                        Reference(role="first_frame", path=first),
+                        Reference(role="last_frame", path=last),
+                    ]
+                }
+            )
+            multimodal = base.model_copy(
+                update={
+                    "references": [
+                        Reference(role="first_frame", path=first),
+                        Reference(role="reference_audio", path=audio),
+                    ]
+                }
+            )
+            self.assertEqual(provider.request_snapshot(image, root)["workflow"], "image2video")
+            self.assertEqual(provider.request_snapshot(frames, root)["workflow"], "frames2video")
+            self.assertEqual(
+                provider.request_snapshot(multimodal, root)["workflow"], "multimodal2video"
+            )
+
+    def test_dreamina_parses_json_after_cli_notice(self) -> None:
+        value = DreaminaProvider._parse_json(
+            'notice: update available\n{"submit_id":"jm-2","result":{"gen_status":"querying"}}\n'
+        )
+        self.assertEqual(value["submit_id"], "jm-2")
+        self.assertEqual(value["result"]["gen_status"], "querying")
+
+    def test_dreamina_rejects_audio_only_seedance_2_multimodal(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            binary = root / "dreamina.exe"
+            binary.write_bytes(b"probe")
+            audio = root / "audio.mp3"
+            audio.write_bytes(b"asset")
+            request = shot("dreamina").model_copy(
+                update={
+                    "references": [Reference(role="reference_audio", path=audio)],
+                    "native_options": {
+                        "estimated_credits": 120,
+                        "workflow": "multimodal",
+                    },
+                }
+            )
+            with self.assertRaises(ManifestError):
+                DreaminaProvider(str(binary)).request_snapshot(request, root)
 
 
 if __name__ == "__main__":

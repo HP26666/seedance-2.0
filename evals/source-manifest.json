@@ -34,12 +34,12 @@
     {
       "path": "references/api-status.md",
       "role": "responder",
-      "sha256": "a7836f0f9432878308d207a935bc07be5072cbe0e7678adf125e27ab6157d82e"
+      "sha256": "0198bdb4c247e2b902b47229a330c50a1bea113e532bd8ccaba65c8275c7a68c"
     },
     {
       "path": "references/api-workflow.md",
       "role": "responder",
-      "sha256": "be6c9b709f7e2667ae24eac54de04a2c1a5d2d4fbf474b191affc22ea1a732aa"
+      "sha256": "647ca740a65e0ee95b0927c361d2b76038af2a4c2a0f6ad2d24e16b63d6cf30e"
     },
     {
       "path": "references/aspect-ratio-delivery.md",
@@ -324,7 +324,7 @@
     {
       "path": "references/platform-surface-matrix.md",
       "role": "responder",
-      "sha256": "44043bf4e933524e963ab4e0d19f05ae356e74d3995af0a9f6af61542e628ff9"
+      "sha256": "59227f0b95a65af81acd4ab0bc6a0283cc3341bea22c0a59c29f1dad3fd4aaa2"
     },
     {
       "path": "references/pro-filmmaking-standards.md",
@@ -389,7 +389,7 @@
     {
       "path": "references/source-registry.md",
       "role": "responder",
-      "sha256": "ee07eaa544b40fd8f0369813b9aa80e5cff9d365b20369a682dd58134e179925"
+      "sha256": "d5664b77b76d415c2c94fbe50fd8e4bef2465b32b382cd698446b038fea79d24"
     },
     {
       "path": "references/storytelling-framework.md",

@@ -15,14 +15,21 @@ from .ledger import ProjectStore
 from .manifest import load_project, resolve_project
 from .models import CostLine, PreparedBatch, ResolvedShot, TaskRecord
 from .pricing import PriceCatalog
-from .providers import ArkProvider, KlingProvider, MiniMaxProvider, ViduProvider, WanxiangProvider
+from .providers import (
+    ArkProvider,
+    DreaminaProvider,
+    KlingProvider,
+    MiniMaxProvider,
+    ViduProvider,
+    WanxiangProvider,
+)
 from .reviews import build_package, record_review, review_history, verify_package
 from .utils import atomic_write_json, now_iso, redact, sha256_file, sha256_value
 from .workspace import default_ai_video_root, ensure_project_structure, project_root_for_manifest
 
 
 TERMINAL = {"succeeded", "failed", "cancelled", "downloaded", "finalized"}
-PROVIDER_NAMES = ("ark", "minimax", "wanxiang", "vidu", "kling")
+PROVIDER_NAMES = ("ark", "minimax", "wanxiang", "vidu", "kling", "dreamina")
 
 
 def default_repo_root() -> Path:
@@ -59,6 +66,7 @@ class VideoEngine:
             "wanxiang": WanxiangProvider(),
             "vidu": ViduProvider(),
             "kling": KlingProvider(),
+            "dreamina": DreaminaProvider(),
         }
 
     def capabilities(self, provider: str | None = None, model: str | None = None) -> dict[str, Any]:

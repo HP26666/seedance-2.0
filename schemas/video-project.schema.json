@@ -27,7 +27,7 @@
     "subtitle_file": {"type": ["string", "null"]}
   },
   "$defs": {
-    "provider": {"enum": ["ark", "minimax", "wanxiang", "vidu", "kling"]},
+    "provider": {"enum": ["ark", "minimax", "wanxiang", "vidu", "kling", "dreamina"]},
     "native_options": {
       "type": "object",
       "additionalProperties": false,
@@ -36,7 +36,8 @@
         "minimax": {"type": "object"},
         "wanxiang": {"type": "object"},
         "vidu": {"type": "object"},
-        "kling": {"type": "object"}
+        "kling": {"type": "object"},
+        "dreamina": {"type": "object"}
       }
     },
     "reference": {

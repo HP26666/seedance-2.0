@@ -91,7 +91,7 @@ def resolve_project(project: VideoProject, manifest_path: Path) -> list[Resolved
                 f"shot {shot.clip_id} continues take {shot.source_take_id} but has no bound source reference"
             )
 
-        assert provider in ("ark", "minimax", "wanxiang", "vidu", "kling")
+        assert provider in ("ark", "minimax", "wanxiang", "vidu", "kling", "dreamina")
         resolved.append(
             ResolvedShot(
                 clip_id=shot.clip_id,

@@ -143,3 +143,23 @@ providers:
         720p: {audio: "9", silent: "6"}
         1080p: {audio: "12", silent: "8"}
         4k: {audio: "3", silent: "3"}
+  dreamina:
+    seedance2.0:
+      match_prefixes: ["seedance2.0"]
+      version: "2026-08-16-user-policy"
+      effective_at: "2026-08-16T00:00:00+08:00"
+      verified_at: "2026-08-16T00:00:00+08:00"
+      source_url: "local-user-policy"
+      currency: CNY
+      billing_unit: credits
+      stale_after_days: 3650
+      credits_per_rmb: "120"
+    multiframe-fixed:
+      version: "2026-08-16-user-policy"
+      effective_at: "2026-08-16T00:00:00+08:00"
+      verified_at: "2026-08-16T00:00:00+08:00"
+      source_url: "local-user-policy"
+      currency: CNY
+      billing_unit: credits
+      stale_after_days: 3650
+      credits_per_rmb: "120"

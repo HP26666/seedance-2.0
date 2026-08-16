@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from .errors import ManifestError
 
 
-ProviderName = Literal["ark", "minimax", "wanxiang", "vidu", "kling"]
+ProviderName = Literal["ark", "minimax", "wanxiang", "vidu", "kling", "dreamina"]
 ProjectKind = Literal["formal", "test"]
 ReferenceRole = Literal[
     "first_frame",
@@ -60,6 +60,7 @@ class NativeOptions(StrictModel):
     wanxiang: dict[str, Any] = Field(default_factory=dict)
     vidu: dict[str, Any] = Field(default_factory=dict)
     kling: dict[str, Any] = Field(default_factory=dict)
+    dreamina: dict[str, Any] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def reject_common_field_overrides(self) -> "NativeOptions":
@@ -69,6 +70,7 @@ class NativeOptions(StrictModel):
             ("wanxiang", self.wanxiang),
             ("vidu", self.vidu),
             ("kling", self.kling),
+            ("dreamina", self.dreamina),
         ):
             conflicts = sorted(COMMON_FIELDS.intersection(values))
             if conflicts:

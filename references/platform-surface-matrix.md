@@ -1,6 +1,6 @@
 # Platform Surface Matrix
 
-last_verified: 2026-08-01
+last_verified: 2026-08-13
 
 Seedance 2.0 capability claims must separate the model from the product surface. A feature can be true for the model while still being gated, unavailable, renamed, priced differently, or policy-limited on a specific surface.
 
@@ -25,6 +25,7 @@ Access note (2026-06-13): the overseas Seedance 2.0 API is contested following a
 | EvoLink / OpenRouter / Kie.ai / PiAPI / LaoZhang | third-party provider/router surfaces | Additional Seedance 2.0 API access routes | Verified 2026-06-20 from provider-owned pages or docs: EvoLink documents `/v1/videos/generations` plus `/v1/tasks/{task_id}`; OpenRouter lists `bytedance/seedance-2.0`; PiAPI documents a generic task API with Seedance task types; LaoZhang documents a `/seedance/api/v3` base path; Kie.ai publishes Seedance 2.0 API access. Treat model IDs, auth, base URL, polling, pricing, face/reference support, output URLs, and content policy as provider-specific. The repo endorses no reseller. |
 | Runware / ModelsLab / AI/ML API / MuAPI / SeeGen / Segmind | third-party provider/router surfaces | Additional Seedance 2.0 or Seedance 2 Fast model-host routes | Verified 2026-06-20 from provider-owned pages or docs. These pages list Seedance 2.0, Seedance 2.0 Fast, or related ByteDance video routes, but their fields and model names differ. Use them as candidates for provider-specific integration only after live docs and account access are checked. The repo endorses no reseller. |
 | Dreamina / Jimeng web UI | official product surface | Creator workflow | Behavior may differ from API. Do not generalize web UI limits, credits, face checks, or upload rules to every surface. |
+| Dreamina / Jimeng CLI 1.4.16 | official product CLI | Agent/local automation through OAuth device login and async generation tasks | Verified 2026-08-16 from the official installer and CLI help. It exposes text, image, first/last-frame, multi-frame, and multimodal video commands plus query/list/download. Treat model flags, membership access, credit deductions, output JSON, and local session behavior as CLI-specific and recheck `dreamina <subcommand> -h` before use. It is not a public HTTP API contract. |
 | Dreamina Seedance 2.0 Mini | official product surface | Lower-cost/faster Dreamina web generation lane | Use as Dreamina web-surface evidence only. Do not infer API fields, model IDs, pricing, or 1080p support from marketing copy without checking Volcengine/BytePlus docs or console. |
 | ComfyUI partner node docs | partner workflow docs | T2V, R2V, FLF2V workflows | Useful for workflow vocabulary and surface caveats. Label as ComfyUI-specific rather than universal Seedance behavior. |
 | Third-party wrappers | community/commercial wrapper | Access abstraction | Useful for field patterns and integration ideas only. Do not present wrapper model names, prices, or guardrail behavior as official. |
