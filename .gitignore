@@ -23,3 +23,7 @@ eval-runs/
 # Paid/local video runtime outputs and isolated environment
 work/projects/
 runtime/.venv/
+
+# Repository-local scratch files and project-specific work logs
+/tmp/
+/worklogs/
